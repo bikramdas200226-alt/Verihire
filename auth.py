@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import secrets
-import sqlite3
 from http.cookies import SimpleCookie
 from typing import Any
 from urllib.parse import urlparse
@@ -120,7 +119,7 @@ def generate_otp() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
 
 
-def create_session(conn: sqlite3.Connection, user_id: int) -> str:
+def create_session(conn: Any, user_id: int) -> str:
     """Create and persist a new session token for a user."""
     token = secrets.token_urlsafe(32)
     conn.execute(
@@ -131,7 +130,7 @@ def create_session(conn: sqlite3.Connection, user_id: int) -> str:
     return token
 
 
-def delete_session(conn: sqlite3.Connection, token: str) -> None:
+def delete_session(conn: Any, token: str) -> None:
     """Revoke a session token."""
     conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
     conn.commit()
@@ -157,7 +156,7 @@ def extract_session_token(headers: Any) -> str | None:
     return morsel.value if morsel else None
 
 
-def get_current_user(conn: sqlite3.Connection, headers: Any) -> sqlite3.Row | None:
+def get_current_user(conn: Any, headers: Any) -> Any | None:
     """Look up the authenticated user from the request's session token, if valid and unexpired."""
     token = extract_session_token(headers)
     if not token:
@@ -177,3 +176,52 @@ def get_current_user(conn: sqlite3.Connection, headers: Any) -> sqlite3.Row | No
         delete_session(conn, token)
         return None
     return row
+
+
+MAX_AUTH_ATTEMPTS = 5
+LOCKOUT_MINUTES = 15
+
+
+def check_rate_limit(conn: Any, key: str) -> tuple[bool, str]:
+    """Return (allowed, error_message) for a rate-limit key."""
+    row = conn.execute("SELECT * FROM rate_limits WHERE key = ?", (key,)).fetchone()
+    if row is None:
+        return True, ""
+    now = utc_now_iso()
+    if row["locked_until"] and row["locked_until"] > now:
+        return (
+            False,
+            f"Too many failed attempts. Please wait until {row['locked_until']} UTC and try again.",
+        )
+    return True, ""
+
+
+def record_failed_attempt(conn: Any, key: str) -> None:
+    """Increment failed attempts and lock out for LOCKOUT_MINUTES after MAX_AUTH_ATTEMPTS."""
+    now = utc_now_iso()
+    row = conn.execute("SELECT * FROM rate_limits WHERE key = ?", (key,)).fetchone()
+    if row is None or (row["locked_until"] and row["locked_until"] <= now):
+        conn.execute(
+            """
+            INSERT INTO rate_limits (key, attempts, window_start, locked_until)
+            VALUES (?, 1, ?, NULL)
+            ON CONFLICT(key) DO UPDATE SET attempts = 1, window_start = ?, locked_until = NULL
+            """,
+            (key, now, now),
+        )
+        conn.commit()
+        return
+
+    attempts = int(row["attempts"]) + 1
+    locked_until = utc_future_iso(minutes=LOCKOUT_MINUTES) if attempts >= MAX_AUTH_ATTEMPTS else None
+    conn.execute(
+        "UPDATE rate_limits SET attempts = ?, locked_until = ? WHERE key = ?",
+        (attempts, locked_until, key),
+    )
+    conn.commit()
+
+
+def reset_rate_limit(conn: Any, key: str) -> None:
+    """Clear failed attempt counter on successful authentication/verification."""
+    conn.execute("DELETE FROM rate_limits WHERE key = ?", (key,))
+    conn.commit()

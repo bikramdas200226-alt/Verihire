@@ -11,9 +11,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from api_common import ApiResponse
 from auth import SESSION_COOKIE_NAME, SESSION_TTL_DAYS
 from db import init_db
-from handlers import ApiResponse, handle_api_request
+from handlers import handle_api_request
+from handlers_extra import UPLOAD_NAME_RE, get_uploads_dir
 
 BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "static"
@@ -26,7 +28,7 @@ ROOT_STATIC_WHITELIST = frozenset({
     "icon-192.svg",
     "icon-512.svg",
 })
-MAX_BODY_BYTES = 1_048_576  # 1 MB
+MAX_BODY_BYTES = 3_500_000  # Supports 2 MB base64-encoded PDF/image uploads
 
 mimetypes.add_type("application/manifest+json", ".json")
 mimetypes.add_type("image/svg+xml", ".svg")
@@ -162,9 +164,30 @@ class VeriHireRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _serve_upload(self, raw_path: str) -> None:
+        name = raw_path[len("/api/uploads/"):]
+        if not UPLOAD_NAME_RE.fullmatch(name):
+            self._send_api_response(ApiResponse(404, {"error": "Uploaded file not found."}))
+            return
+        file_path = (get_uploads_dir() / name).resolve()
+        if not file_path.is_file():
+            self._send_api_response(ApiResponse(404, {"error": "Uploaded file not found."}))
+            return
+        data = file_path.read_bytes()
+        mime, _ = mimetypes.guess_type(str(file_path))
+        self.send_response(200)
+        self.send_header("Content-Type", mime or "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Disposition", f'inline; filename="{name}"')
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
-        if parsed.path.startswith("/api/"):
+        if parsed.path.startswith("/api/uploads/"):
+            self._serve_upload(parsed.path)
+        elif parsed.path.startswith("/api/"):
             self._dispatch_api("GET")
         else:
             self._serve_static(parsed.path)
