@@ -15,7 +15,7 @@ from auth import SESSION_COOKIE_NAME, SESSION_TTL_DAYS
 from db import init_db
 from handlers import ApiResponse, handle_api_request
 
-STATIC_DIR = Path(C:\Users\dell\.gemini\antigravity\scratch\verihire).resolve().parent / "static"
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 1_048_576  # 1 MB
 
 mimetypes.add_type("application/manifest+json", ".json")
