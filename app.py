@@ -15,7 +15,17 @@ from auth import SESSION_COOKIE_NAME, SESSION_TTL_DAYS
 from db import init_db
 from handlers import ApiResponse, handle_api_request
 
-STATIC_DIR = Path(__file__).resolve().parent / "static"
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+ROOT_STATIC_WHITELIST = frozenset({
+    "index.html",
+    "styles.css",
+    "app.js",
+    "manifest.json",
+    "sw.js",
+    "icon-192.svg",
+    "icon-512.svg",
+})
 MAX_BODY_BYTES = 1_048_576  # 1 MB
 
 mimetypes.add_type("application/manifest+json", ".json")
@@ -108,8 +118,31 @@ class VeriHireRequestHandler(BaseHTTPRequestHandler):
             self.send_error(403, "Forbidden")
             return
         if not target.is_file():
-            # SPA fallback for non-file routes
-            target = STATIC_DIR / "index.html"
+            if not (STATIC_DIR / "index.html").is_file() and rel in ROOT_STATIC_WHITELIST:
+                root_candidate = (BASE_DIR / rel).resolve()
+                if root_candidate.is_file():
+                    target = root_candidate
+            if not target.is_file():
+                # SPA fallback for non-file routes
+                if (STATIC_DIR / "index.html").is_file():
+                    target = STATIC_DIR / "index.html"
+                elif (BASE_DIR / "index.html").is_file():
+                    target = BASE_DIR / "index.html"
+                else:
+                    msg = (
+                        b"<!DOCTYPE html><html><body style='font-family:sans-serif;padding:24px'>"
+                        b"<h2>VeriHire Frontend Files Missing</h2>"
+                        b"<p>The backend API is running, but the <code>static/</code> folder "
+                        b"(including <code>index.html</code>) was not found in the deployment.</p>"
+                        b"<p>Please upload the <code>static/</code> folder to your repository and redeploy.</p>"
+                        b"</body></html>"
+                    )
+                    self.send_response(503)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.send_header("Content-Length", str(len(msg)))
+                    self.end_headers()
+                    self.wfile.write(msg)
+                    return
 
         data = target.read_bytes()
         mime, _ = mimetypes.guess_type(str(target))
