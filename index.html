@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a66c2" />
+  <meta name="description" content="VeriHire — Verified Job Finding Mobile App & Website with Student/General Login and Verified HR Office IDs." />
+  <title>VeriHire — Verified Jobs &amp; Career Network</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app-shell" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button type="button" class="brand-btn" id="brand-home-btn" aria-label="VeriHire Home">
+            <span class="brand-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 2L20 5.5V11.5C20 16.8 16.6 20.8 12 22C7.4 20.8 4 16.8 4 11.5V5.5L12 2Z" fill="rgba(255,255,255,0.16)"/>
+                <path d="M8.5 12.2L10.8 14.5L15.8 9.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="brand-text">VeriHire</span>
+          </button>
+
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">&#128269;</span>
+            <input
+              id="global-search"
+              type="search"
+              placeholder="Search verified jobs, skills, or companies..."
+              aria-label="Search jobs or companies"
+            />
+          </div>
+        </div>
+
+        <nav class="desktop-nav" aria-label="Primary navigation">
+          <button type="button" class="nav-tab active" data-view="feed">
+            <span class="nav-ico" aria-hidden="true">&#127968;</span>
+            <span>Feed</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="jobs">
+            <span class="nav-ico" aria-hidden="true">&#128188;</span>
+            <span>Jobs</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="companies">
+            <span class="nav-ico" aria-hidden="true">&#127970;</span>
+            <span>Companies</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="workspace" id="nav-workspace-tab">
+            <span class="nav-ico" aria-hidden="true">&#128203;</span>
+            <span id="nav-workspace-label">Applications</span>
+          </button>
+          <button type="button" class="nav-tab" data-view="profile">
+            <span class="nav-ico" aria-hidden="true">&#128100;</span>
+            <span>Profile</span>
+          </button>
+        </nav>
+
+        <div class="topbar-right">
+          <button
+            type="button"
+            id="device-preview-btn"
+            class="btn btn-ghost btn-sm desktop-only"
+            title="Preview Mobile App Layout"
+          >
+            &#128241; Mobile App View
+          </button>
+          <div id="topbar-auth-area" class="topbar-auth-area"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main id="main-content" class="main-content" tabindex="-1"></main>
+
+    <!-- Mobile App Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button type="button" class="mobile-tab active" data-view="feed">
+        <span class="m-ico" aria-hidden="true">&#127968;</span>
+        <span>Feed</span>
+      </button>
+      <button type="button" class="mobile-tab" data-view="jobs">
+        <span class="m-ico" aria-hidden="true">&#128188;</span>
+        <span>Jobs</span>
+      </button>
+      <button type="button" class="mobile-tab" data-view="companies">
+        <span class="m-ico" aria-hidden="true">&#127970;</span>
+        <span>Companies</span>
+      </button>
+      <button type="button" class="mobile-tab" data-view="workspace" id="mobile-workspace-tab">
+        <span class="m-ico" aria-hidden="true">&#128203;</span>
+        <span id="mobile-workspace-label">Applied</span>
+      </button>
+      <button type="button" class="mobile-tab" data-view="profile">
+        <span class="m-ico" aria-hidden="true">&#128100;</span>
+        <span>Profile</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
